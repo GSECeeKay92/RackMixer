@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+*.so
+/native/fx-worker
+
+/dist/
+*.deb
+
+.env
+.env.*
+/demo.json
+session.json
+session.json.fx/
+*.patchichi.json

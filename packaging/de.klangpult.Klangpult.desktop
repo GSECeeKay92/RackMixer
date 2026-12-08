@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=TASCAM RackMixer
+GenericName=Virtual mixer
+GenericName[de]=Virtuelles Mischpult
+Comment=Virtual studio mixer with integrated JACK patchbay
+Comment[de]=Virtuelles Studiomischpult mit integrierter JACK-Patchbay
+Exec=klangpult
+Icon=klangpult
+Terminal=false
+StartupNotify=true
+StartupWMClass=klangpult
+Categories=AudioVideo;Audio;Mixer;
+Keywords=JACK;PipeWire;Mixer;Patchbay;

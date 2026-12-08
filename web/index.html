@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101114">
+  <title>TASCAM RackMixer – Mischpult und Patchbay</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script defer src="/mixer.js"></script>
+  <script defer src="/patchbay.js"></script>
+  <script defer src="/windows.js"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#mischpult" aria-label="TASCAM RackMixer – zum Mischpult">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="brand-wordmark">TASCAM <span class="brand-rackmixer">RackMixer</span></span>
+      </a>
+      <nav class="primary-nav" aria-label="Arbeitsbereiche">
+        <a href="#mischpult" aria-current="location">Mischpult</a>
+        <a href="#patchbay">Patchbay</a>
+      </nav>
+      <details class="audio-status" id="audio-status">
+        <summary id="status-summary">
+          <span class="status-light" aria-hidden="true"></span>
+          <span id="audio-mode">Audiostatus</span>
+          <span class="status-chevron" aria-hidden="true"></span>
+        </summary>
+        <div class="status-card">
+          <strong id="connection-heading">Audiostatus</strong>
+          <p id="backend-message">TASCAM RackMixer verbindet sich mit dem lokalen Dienst.</p>
+          <dl class="status-specs">
+            <div><dt>Abtastrate</dt><dd id="status-rate">–</dd></div>
+            <div><dt>Puffergröße</dt><dd id="status-buffer">–</dd></div>
+          </dl>
+          <button type="button" class="status-action" id="audio-rate-button" aria-haspopup="dialog">
+            Abtastrate <span aria-hidden="true"></span>
+          </button>
+        </div>
+      </details>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section id="mischpult" class="rack-module mixer-section" aria-labelledby="mixer-heading" data-window-panel="mixer">
+      <header class="rack-heading">
+        <div class="rack-title">
+          <h1 id="mixer-heading">Mischpult</h1>
+          <span id="mixer-summary"></span>
+        </div>
+        <div class="rack-status" data-detached-status></div>
+      </header>
+      <div class="console" id="console" data-window-content>
+        <div class="console-empty" id="console-empty" hidden>
+          <strong>Keine Eingänge eingerichtet</strong>
+          <p>Über „+ Eingang“ kannst du dem Mixer neue Quellen hinzufügen.</p>
+        </div>
+        <div class="console-scroll" tabindex="0" role="region" aria-label="Kanalzüge">
+          <div class="console-grid" id="mixer-grid"></div>
+        </div>
+      </div>
+      <p class="detached-panel" data-window-placeholder hidden>Mischpult in einem eigenen Fenster geöffnet.</p>
+      <footer class="rack-footer">
+        <div class="rack-tools">
+          <div class="channel-add-actions" aria-label="Kanal hinzufügen" data-window-tools>
+            <button type="button" class="add-channel-button" id="add-input" aria-label="Eingang hinzufügen" aria-haspopup="dialog" disabled><span aria-hidden="true">+</span> Eingang</button>
+            <button type="button" class="add-channel-button" id="add-output" aria-label="Ausgang hinzufügen" aria-haspopup="dialog" disabled><span aria-hidden="true">+</span> Ausgang</button>
+            <button type="button" class="add-channel-button eq-view-button" id="eq-view" aria-pressed="true" aria-controls="mixer-grid" disabled>EQ-Regler</button>
+          </div>
+          <span class="signal-format" id="signal-format" hidden></span>
+        </div>
+        <div class="window-actions" aria-label="Mischpultfenster">
+          <button type="button" class="window-action" data-window-open><i aria-hidden="true"></i><span>Auskoppeln</span></button>
+          <button type="button" class="window-action" data-window-dock hidden>Andocken</button>
+        </div>
+      </footer>
+    </section>
+
+    <section id="patchbay" class="rack-module patchbay-section" aria-labelledby="patch-heading" data-window-panel="patchbay">
+      <header class="rack-heading">
+        <div class="rack-title">
+          <h2 id="patch-heading">Patchbay</h2>
+          <span id="patch-summary"></span>
+        </div>
+        <a id="open-patchichi" class="window-action patchichi-action" href="/download/rackmixer.patchichi.json"
+          download title="Patchichi-Szene herunterladen">Alternative Patchbay</a>
+      </header>
+      <div class="patch-panel" data-window-content>
+        <div class="matrix-scroll" tabindex="0" role="region" aria-label="Scrollbare Verbindungsmatrix" id="patch-matrix"></div>
+      </div>
+      <p class="detached-panel" data-window-placeholder hidden>Patchbay in einem eigenen Fenster geöffnet.</p>
+      <footer class="rack-footer">
+        <div class="rack-tools" data-window-tools>
+          <fieldset class="patch-scopes">
+            <legend class="sr-only">Angezeigte Ports</legend>
+            <label><input type="radio" name="patch-scope" value="connected" checked><span>Verkabelt</span></label>
+            <label><input type="radio" name="patch-scope" value="all"><span>Alle Ports</span></label>
+            <label><input type="radio" name="patch-scope" value="aux"><span>Aux</span></label>
+          </fieldset>
+          <div class="patch-legend">
+            <span><i class="legend-dot legend-connected" aria-hidden="true"></i>Verbunden</span>
+            <span><i class="legend-dot" aria-hidden="true"></i>Frei</span>
+          </div>
+        </div>
+        <div class="window-actions" aria-label="Patchbay-Fenster">
+          <button type="button" class="window-action" data-window-open><i aria-hidden="true"></i><span>Auskoppeln</span></button>
+          <button type="button" class="window-action" data-window-dock hidden>Andocken</button>
+        </div>
+      </footer>
+    </section>
+    <footer class="project-downloads">
+      <a id="installer-download" class="download-button" hidden>Ubuntu Studio (.deb)</a>
+      <a id="linux-download" class="download-button" hidden><span id="source-download-label">Linux-Download</span></a>
+    </footer>
+    <p role="status" id="app-notice" class="notice" hidden></p>
+  </main>
+
+  <dialog id="audio-rate-dialog" class="control-dialog audio-rate-dialog" aria-labelledby="audio-rate-heading">
+    <form id="audio-rate-form">
+      <h2 id="audio-rate-heading">Abtastrate</h2>
+      <dl class="audio-rate-specs">
+        <div><dt>Aktiv im Audiographen</dt><dd id="audio-rate-current">–</dd></div>
+        <div><dt>Erzwungene Abtastrate</dt><dd id="audio-rate-forced">–</dd></div>
+      </dl>
+      <p class="audio-rate-message" id="audio-rate-message" aria-live="polite"></p>
+      <section class="audio-rate-hardware" aria-labelledby="audio-rate-devices-heading">
+        <h3 id="audio-rate-devices-heading">Audiogeräte</h3>
+        <div class="audio-rate-devices" id="audio-rate-devices"></div>
+      </section>
+      <label class="dialog-field" id="audio-rate-select-field" for="audio-rate-select">
+        <span id="audio-rate-select-label">Abtastrate für die Sitzung</span>
+        <select id="audio-rate-select" name="rate" aria-labelledby="audio-rate-select-label" aria-describedby="audio-rate-scope" disabled required>
+          <option value="">Wird ermittelt …</option>
+        </select>
+        <small id="audio-rate-scope">Die Änderung gilt für den Audiographen der laufenden PipeWire-Sitzung.</small>
+      </label>
+      <p class="dialog-error" id="audio-rate-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" data-dismiss>Abbrechen</button>
+        <button type="submit" class="dialog-submit" disabled>Übernehmen</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="add-dialog" class="control-dialog" aria-labelledby="add-heading">
+    <form id="add-form">
+      <h2 id="add-heading">Kanal hinzufügen</h2>
+      <fieldset class="dialog-field">
+        <legend>Format</legend>
+        <div class="format-options">
+          <label><input type="radio" name="format" value="mono"><span>Mono</span></label>
+          <label><input type="radio" name="format" value="stereo" checked><span>Stereo</span></label>
+        </div>
+      </fieldset>
+      <label class="dialog-field" for="channel-name">
+        <span>Name <small>(optional)</small></span>
+        <input type="text" id="channel-name" name="name" maxlength="40" autocomplete="off">
+      </label>
+      <p class="dialog-error" id="add-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" data-dismiss>Abbrechen</button>
+        <button type="submit" class="dialog-submit">Hinzufügen</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="color-dialog" class="control-dialog" aria-labelledby="color-heading">
+    <form id="color-form">
+      <h2 id="color-heading">Kanalfarbe</h2>
+      <fieldset class="dialog-field">
+        <legend>Farbpalette</legend>
+        <div class="color-palette">
+          <button type="button" data-color="#b7a3ff"><i style="--swatch:#b7a3ff" aria-hidden="true"></i>Lavender</button>
+          <button type="button" data-color="#83b9fc"><i style="--swatch:#83b9fc" aria-hidden="true"></i>Himmelblau</button>
+          <button type="button" data-color="#79dcb9"><i style="--swatch:#79dcb9" aria-hidden="true"></i>Mint</button>
+          <button type="button" data-color="#ef9daa"><i style="--swatch:#ef9daa" aria-hidden="true"></i>Rosé</button>
+          <button type="button" data-color="#e8c586"><i style="--swatch:#e8c586" aria-hidden="true"></i>Honig</button>
+          <button type="button" data-color="">Standardfarbe</button>
+        </div>
+      </fieldset>
+      <label class="custom-color" for="custom-color">
+        Eigene Farbe <input type="color" id="custom-color" value="#b7a3ff">
+      </label>
+      <p class="dialog-error" id="color-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" data-dismiss>Abbrechen</button>
+        <button type="submit" class="dialog-submit">Übernehmen</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="route-dialog" class="control-dialog" aria-labelledby="route-heading">
+    <form id="route-form">
+      <h2 id="route-heading">Quellen auswählen</h2>
+      <p class="dialog-description" id="route-description">Wähle die Eingänge für diesen Ausgang. Den Abgriff vor oder hinter dem Fader stellst du über PRE OUT am Eingang ein.</p>
+      <p class="dialog-description" id="route-empty" hidden>Lege einen Eingang an, um ihn als Quelle auszuwählen.</p>
+      <fieldset id="route-options" class="route-options">
+        <legend class="sr-only">Eingänge</legend>
+      </fieldset>
+      <p class="dialog-error" id="route-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" data-dismiss>Abbrechen</button>
+        <button type="submit" class="dialog-submit">Übernehmen</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="pre-route-dialog" class="control-dialog" aria-labelledby="pre-route-heading">
+    <form id="pre-route-form">
+      <h2 id="pre-route-heading">Pre-Fader-Routing</h2>
+      <p class="dialog-description">Pre-Fader speist den Ausgang hinter Inserts, Hochpass und EQ. Der Send bleibt bei stummem Eingang aktiv. Verbinde den Ausgang in der Patchbay mit dem Audiointerface.</p>
+      <p class="dialog-description" id="pre-route-empty" hidden>Lege einen Ausgang für deinen Send an.</p>
+      <fieldset id="pre-route-options" class="route-options">
+        <legend class="sr-only">Zielausgänge</legend>
+      </fieldset>
+      <button type="button" class="dialog-secondary" id="pre-route-add">+ Ausgang</button>
+      <p class="dialog-error" id="pre-route-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" data-dismiss>Abbrechen</button>
+        <button type="submit" class="dialog-submit">Übernehmen</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="effects-dialog" class="control-dialog effects-dialog" aria-labelledby="effects-heading">
+    <h2 id="effects-heading">Inserts</h2>
+    <p id="effects-context" class="dialog-description"></p>
+    <div class="effects-toolbar">
+      <label id="effects-bypass-label" hidden><input type="checkbox" id="effects-bypass"> Kette umgehen</label>
+      <button type="button" class="dialog-secondary" id="effects-reload" hidden>Erneut laden</button>
+    </div>
+    <ol id="effects-slots" class="effects-slots" aria-label="Insert-Reihenfolge"></ol>
+    <p id="effects-empty" class="dialog-description">Keine Inserts geladen.</p>
+    <form id="effects-form" class="effects-form">
+      <label class="dialog-field" for="effects-search">VST-Plugin suchen
+        <input id="effects-search" type="search" placeholder="Name eingeben" autocomplete="off">
+      </label>
+      <label class="dialog-field" for="effects-plugin">Verfügbare Plugins
+        <select id="effects-plugin"></select>
+      </label>
+      <p class="dialog-description" id="effects-status" role="status"></p>
+      <p class="dialog-error" id="effects-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="dialog-secondary" id="effects-scan">Neu scannen</button>
+        <button type="button" class="dialog-secondary" id="effects-close">Schließen</button>
+        <button type="submit" class="dialog-submit" id="effects-add">Hinzufügen</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="remove-dialog" class="control-dialog" aria-labelledby="remove-heading" aria-describedby="remove-description">
+    <form id="remove-form">
+      <h2 id="remove-heading">Kanal entfernen</h2>
+      <p class="dialog-description" id="remove-description">Die Patch-Verbindungen und Quellenzuordnungen von <strong id="remove-channel-name"></strong> werden mit dem Kanal entfernt.</p>
+      <p class="dialog-error" id="remove-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" data-dismiss autofocus>Abbrechen</button>
+        <button type="submit" class="dialog-danger">Entfernen</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

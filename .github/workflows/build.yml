@@ -1,0 +1,39 @@
+name: Ubuntu-Paket
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Quellcode auschecken
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Build-Abhängigkeiten installieren
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config libjack-jackd2-dev carla-dev carla \
+            pyqt6-dev-tools qt6-l10n-tools
+
+      - name: Python und JavaScript prüfen
+        run: |
+          python3 -m compileall -q app.py desktop.py native
+          for script in web/*.js; do
+            node --check "$script"
+          done
+
+      - name: Debian-Paket bauen
+        run: |
+          ./packaging/build-deb.sh
+          dpkg-deb --info dist/*.deb
