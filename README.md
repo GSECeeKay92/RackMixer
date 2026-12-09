@@ -8,7 +8,7 @@ Die installierte App öffnet ein eigenes Fenster. Der JACK-Client verarbeitet Au
 
 Das Paket `tascam-rackmixer_0.11.0_amd64.deb` ist für Ubuntu Studio ab 24.04 LTS auf 64-Bit-PCs (amd64) vorgesehen. Öffne die Datei im Dateimanager und installiere sie über die Paketverwaltung. Alternativ kannst du sie im Downloadordner per Terminal installieren oder aktualisieren. Das Paket bringt Patchichi mit. Die Paketverwaltung installiert Carla als VST-Host und die Qt-Bibliotheken für Patchichi.
 
-[Installationspaket herunterladen](https://klangpult-download-050.soundmesa8192.chatgpt.site/)
+[Installationspaket herunterladen](https://github.com/GSECeeKay92/RackMixer/releases/download/v0.11.0/tascam-rackmixer_0.11.0_amd64.deb)
 
 ```bash
 sudo apt install ./tascam-rackmixer_0.11.0_amd64.deb
