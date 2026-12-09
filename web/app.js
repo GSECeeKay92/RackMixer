@@ -3,6 +3,7 @@
 
   const elements = Object.fromEntries([
     "mixer-grid", "patch-matrix", "audio-status", "audio-mode", "connection-heading", "backend-message",
+    "live-dsp", "live-xruns", "live-rate", "live-buffer", "live-cycle",
     "status-rate", "status-buffer", "mixer-summary", "signal-format", "linux-download", "installer-download",
     "source-download-label", "patch-summary", "app-notice",
     "add-input", "add-output", "add-dialog", "add-form", "add-heading", "channel-name", "add-error",
@@ -35,6 +36,7 @@
   let stateRevision = 0;
   let noticeTimeout;
   let audioOffline = false;
+  let resettingXruns = false;
   let scopeChosen = false;
   let addType;
   let routeOutputId;
@@ -171,6 +173,7 @@
   function renderStatus() {
     const mode = audioOffline ? "offline" : confirmed?.mode;
     const live = mode === "jack" || mode === "pipewire";
+    renderLiveStatus(live ? confirmed : undefined);
     const status = elements["audio-status"];
     status.classList.toggle("is-live", live);
     status.classList.toggle("is-offline", audioOffline);
@@ -183,9 +186,9 @@
     setText(elements["backend-message"], audioOffline
       ? "Verbindung zum lokalen Dienst unterbrochen. Der Verbindungsversuch wird wiederholt."
       : [confirmed?.backendMessage, explanation].filter(Boolean).join(" "));
-    const rate = formatRate(confirmed?.sampleRate);
+    const rate = formatRate(audioOffline ? undefined : confirmed?.sampleRate);
     if (!audioOffline) updateCurrentRate(confirmed?.sampleRate);
-    const buffer = confirmed ? `${formatter.format(confirmed.bufferSize)} Samples` : "–";
+    const buffer = !audioOffline && confirmed?.bufferSize > 0 ? `${formatter.format(confirmed.bufferSize)} Frames` : "–";
     setText(elements["status-rate"], rate);
     setText(elements["status-buffer"], buffer);
     const signalFormat = elements["signal-format"];
@@ -216,6 +219,38 @@
     setText(elements["source-download-label"], confirmed.installerUrl ? "Quellpaket" : "Linux-Download");
   }
 
+  function renderLiveStatus(state) {
+    const { dspLoad, xruns, sampleRate, bufferSize } = state ?? {};
+    const reset = elements["live-xruns"];
+    const cycle = sampleRate > 0 && bufferSize > 0 ? 1000 * bufferSize / sampleRate : undefined;
+    setText(elements["live-dsp"], Number.isFinite(dspLoad) ? `DSP ${Math.round(dspLoad)} %` : "DSP –");
+    reset.disabled = !Number.isFinite(xruns);
+    const resetLabel = `XRuns ${reset.disabled ? "–" : formatter.format(resettingXruns ? 0 : xruns)}`;
+    setText(reset, resetLabel);
+    reset.setAttribute("aria-label", reset.disabled ? resetLabel : `${resetLabel} zurücksetzen`);
+    reset.setAttribute("aria-disabled", String(resettingXruns || reset.disabled));
+    setText(elements["live-rate"], formatRate(sampleRate));
+    setText(elements["live-buffer"], bufferSize > 0 ? `${formatter.format(bufferSize)} Frames` : "–");
+    setText(elements["live-cycle"], cycle ? `Zyklus ${formatter.format(cycle)} ms` : "Zyklus –");
+  }
+
+  async function resetXruns() {
+    if (resettingXruns || elements["live-xruns"].disabled) return;
+    resettingXruns = true;
+    renderStatus();
+    try {
+      await request("/api/audio/xruns/reset", {});
+      // Discard any state request that started before the reset was acknowledged.
+      stateRevision += 1;
+      if (confirmed?.xruns != null) confirmed.xruns = 0;
+    } catch (error) {
+      showNotice(error.message);
+    } finally {
+      resettingXruns = false;
+      renderStatus();
+    }
+  }
+
   async function poll() {
     const revision = stateRevision;
     try {
@@ -233,8 +268,10 @@
         if (fxDialog.open && !fxBusy) renderEffects();
       }
     } catch {
-      audioOffline = true;
-      renderStatus();
+      if (revision === stateRevision) {
+        audioOffline = true;
+        renderStatus();
+      }
     } finally {
       window.setTimeout(poll, audioOffline ? 900 : 100);
     }
@@ -837,6 +874,7 @@
   }
 
   elements["audio-rate-button"].addEventListener("click", openAudioRate);
+  elements["live-xruns"].addEventListener("click", resetXruns);
   document.addEventListener("klangpult-window-error", event => showNotice(event.detail));
   audioRateSelect.addEventListener("change", refreshRateSubmit);
   audioRateForm.addEventListener("submit", applyAudioRate);

@@ -16,7 +16,7 @@
   document.body.dataset.view = view;
   if (view !== "main") document.title = `TASCAM RackMixer – ${views[view].label}`;
   if (view === "mixer") {
-    document.querySelector("[data-detached-status]").append(document.getElementById("audio-status"));
+    document.querySelector("[data-detached-status]").append(document.getElementById("audio-overview"));
   }
 
   function renderWindows(openViews) {

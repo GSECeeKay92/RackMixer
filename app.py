@@ -36,6 +36,7 @@ MAX_DB = 6.0
 MIN_STRIP_WIDTH = 64
 MAX_STRIP_WIDTH = 260
 APPEARANCE_KEYS = {"width", "color", "meterPre"}
+JACK_RETRY_SECONDS = 2.0
 
 
 class RequestError(ValueError):
@@ -583,58 +584,84 @@ class Mixer:
         self.installer = installer
         self.graph_cache = None
         self.graph_time = 0.0
+        self.rate_control = None
+        self.session = session
+        self.controls = None
+        self.xruns_before_reconnect = 0
+        self.reconnect_at = None
+        self.controls_before_disconnect = None
+        default_dir = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "klangpult"
+        self.live_session = session or default_dir / "session.json"
         if not force_demo:
             try:
-                self.engine = AudioEngine(initial_channels=False)
+                self.connect_audio()
+                return
             except AudioError as error:
                 print(f"{APP_NAME}: {error}", file=sys.stderr)
                 self.message = f"JACK ist nicht verfügbar. {APP_NAME} läuft im Demo-Modus."
-        default_dir = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
-        self.session = session
-        if self.session is None and not force_demo:
-            filename = "session.json" if self.engine else "demo.json"
-            self.session = default_dir / "klangpult" / filename
-        self.controls, connections = load_session(self.session, demo=self.engine is None)
-        if self.engine:
-            try:
-                for key in STRIP_GROUPS:
-                    for strip in self.controls[key]:
-                        self.register_native_strip(key, strip)
-                self.engine.set_aux_routes(self.controls["aux_routes"])
-                self.apply_controls()
-            except AudioError as error:
-                print(f"{APP_NAME}: {error}", file=sys.stderr)
-                self.fall_back_to_demo("Die gespeicherten JACK-Kanäle konnten nicht geladen werden.")
-        if self.engine is None and self.demo is None:
-            self.demo = DemoAudio(self.controls, connections)
-        self.rate_control = SampleRateControl(self.engine) if self.engine else None
-        if self.engine:
-            for strip_id, rack in self.controls["effects"].items():
-                if not rack["bypass"]:
-                    try:
-                        self.apply_rack(strip_id, rack)
-                    except (AudioError, OSError) as error:
-                        self.fx_errors[strip_id] = str(error)
+                self.session = session or default_dir / "demo.json"
+                self.reconnect_at = time.monotonic() + JACK_RETRY_SECONDS
+        self.controls, connections = load_session(self.session, demo=True)
+        self.demo = DemoAudio(self.controls, connections)
+
+    def connect_audio(self):
+        engine = AudioEngine(initial_channels=False)
+        previous_controls, previous_session = self.controls, self.session
+        self.controls = self.controls_before_disconnect
+        if self.controls is None:
+            self.controls, _ = load_session(self.live_session, demo=False)
+        self.engine = engine
+        self.session = self.live_session
+        try:
+            for key in STRIP_GROUPS:
+                for strip in self.controls[key]:
+                    self.register_native_strip(key, strip)
+            engine.set_aux_routes(self.controls["aux_routes"])
+            self.apply_controls()
+        except AudioError:
+            engine.close()
+            self.engine = None
+            self.slots.clear()
+            self.controls, self.session = previous_controls, previous_session
+            raise
+        self.demo = None
+        self.controls_before_disconnect = None
+        self.reconnect_at = None
+        self.graph_cache = None
+        self.message = ""
+        self.rate_control = SampleRateControl(engine)
+        for strip_id, rack in self.controls["effects"].items():
+            if not rack["bypass"]:
+                try:
+                    self.apply_rack(strip_id, rack)
+                except (AudioError, OSError) as error:
+                    self.fx_errors[strip_id] = str(error)
 
     def close(self):
         with self.lock:
+            self.reconnect_at = None
             if self.engine:
                 self.engine.close()
             self.stop_effects()
 
-    def check_engine(self):
+    def check_engine(self, *, reconnect=False):
         if self.engine and not self.engine.alive:
-            self.fall_back_to_demo("Die JACK-Verbindung wurde getrennt.")
-
-    def fall_back_to_demo(self, reason):
-        self.engine.close()
-        self.stop_effects()
-        self.engine = None
-        self.rate_control = None
-        self.slots.clear()
-        self.demo = DemoAudio(self.controls, None)
-        self.session = None
-        self.message = f"{reason} {APP_NAME} läuft im Demo-Modus."
+            self.xruns_before_reconnect += self.engine.xruns
+            self.engine.close()
+            self.stop_effects()
+            self.engine = None
+            self.rate_control = None
+            self.slots.clear()
+            self.controls_before_disconnect = self.controls
+            self.demo = DemoAudio(self.controls, None)
+            self.session = None
+            self.message = "Die JACK-Verbindung wurde getrennt. Der Verbindungsversuch wird wiederholt."
+            self.reconnect_at = time.monotonic() + JACK_RETRY_SECONDS
+        if reconnect and self.reconnect_at is not None and time.monotonic() >= self.reconnect_at:
+            try:
+                self.connect_audio()
+            except AudioError:
+                self.reconnect_at = time.monotonic() + JACK_RETRY_SECONDS
 
     def apply_controls(self):
         for channel in self.controls["channels"]:
@@ -842,7 +869,7 @@ class Mixer:
 
     def state(self):
         with self.lock:
-            self.check_engine()
+            self.check_engine(reconnect=True)
             audio = self.engine or self.demo
             meters = audio.meters() if self.engine else self.demo.meters(self.controls)
             graph = self.graph()
@@ -850,6 +877,8 @@ class Mixer:
                 "mode": "jack" if self.engine else "demo",
                 "sampleRate": audio.sample_rate,
                 "bufferSize": audio.buffer_size,
+                "dspLoad": self.engine.dsp_load if self.engine else None,
+                "xruns": self.xruns_before_reconnect + self.engine.xruns if self.engine else None,
                 "stripOrder": mixer_order(self.controls),
                 "limits": {"channels": MAX_CHANNELS, "outputs": MAX_OUTPUTS},
                 "channels": self.present_strips("channels", meters["channels"], meters["pre_channels"]),
@@ -920,6 +949,14 @@ class Mixer:
             return self.update_rate(payload)
         with self.lock:
             self.check_engine()
+            if route == "/api/audio/xruns/reset":
+                if payload:
+                    raise RequestError("Zum Zurücksetzen des XRun-Zählers sind keine Daten erforderlich.")
+                if not self.engine:
+                    raise AudioError("Es besteht keine JACK-Verbindung.")
+                self.engine.reset_xruns()
+                self.xruns_before_reconnect = 0
+                return
             if route == "/api/patch":
                 self.update_patch(payload)
                 return
@@ -1195,7 +1232,7 @@ class ControlHandler(BaseHTTPRequestHandler):
         ".woff2": "font/woff2",
     }
     UPDATE_ROUTES = {
-        "/api/audio/rate", "/api/aux", "/api/channel", "/api/channel/remove", "/api/channels",
+        "/api/audio/rate", "/api/audio/xruns/reset", "/api/aux", "/api/channel", "/api/channel/remove", "/api/channels",
         "/api/effects", "/api/master", "/api/mixer/order", "/api/output", "/api/patch",
         "/api/routing/input",
     }
