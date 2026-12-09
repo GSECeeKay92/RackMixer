@@ -53,6 +53,7 @@ typedef struct {
     atomic_uint alive;
     atomic_uint sample_rate;
     atomic_uint buffer_size;
+    atomic_ullong xruns;
     Strip channels[MAX_CHANNELS];
     InputEq input_eq[MAX_CHANNELS];
     Strip master;
@@ -494,6 +495,13 @@ static int buffer_size_changed(jack_nframes_t frames, void *data)
     return 0;
 }
 
+static int xrun(void *data)
+{
+    Mixer *mixer = data;
+    atomic_fetch_add_explicit(&mixer->xruns, 1, memory_order_relaxed);
+    return 0;
+}
+
 static void server_shutdown(void *data)
 {
     Mixer *mixer = data;
@@ -699,6 +707,7 @@ Mixer *klangpult_open(const char *client_name, unsigned initial_channels, char *
 
     atomic_init(&mixer->sample_rate, jack_get_sample_rate(mixer->client));
     atomic_init(&mixer->buffer_size, jack_get_buffer_size(mixer->client));
+    atomic_init(&mixer->xruns, 0);
     jack_on_shutdown(mixer->client, server_shutdown, mixer);
     for (unsigned i = 0; initial_channels && i < INITIAL_CHANNELS; ++i) {
         if (klangpult_add_channel(mixer, false, i + 1, error, error_size) < 0)
@@ -708,6 +717,7 @@ Mixer *klangpult_open(const char *client_name, unsigned initial_channels, char *
         !register_aux_ports(mixer) ||
         jack_set_sample_rate_callback(mixer->client, sample_rate_changed, mixer) ||
         jack_set_buffer_size_callback(mixer->client, buffer_size_changed, mixer) ||
+        jack_set_xrun_callback(mixer->client, xrun, mixer) ||
         jack_set_process_callback(mixer->client, process, mixer) ||
         jack_activate(mixer->client)) {
         snprintf(error, error_size, "Cannot register or activate the JACK mixer");
@@ -752,6 +762,16 @@ unsigned klangpult_sample_rate(const Mixer *mixer)
 unsigned klangpult_buffer_size(const Mixer *mixer)
 {
     return atomic_load_explicit(&mixer->buffer_size, memory_order_relaxed);
+}
+
+unsigned long long klangpult_xruns(const Mixer *mixer)
+{
+    return atomic_load_explicit(&mixer->xruns, memory_order_relaxed);
+}
+
+void klangpult_reset_xruns(Mixer *mixer)
+{
+    atomic_store_explicit(&mixer->xruns, 0, memory_order_relaxed);
 }
 
 void klangpult_set_channel(Mixer *mixer, unsigned index, float gain_db, float pan,

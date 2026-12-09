@@ -82,6 +82,8 @@ def _load_libraries():
     _bind(mixer, "klangpult_alive", C.c_uint, C.c_void_p)
     _bind(mixer, "klangpult_sample_rate", C.c_uint, C.c_void_p)
     _bind(mixer, "klangpult_buffer_size", C.c_uint, C.c_void_p)
+    _bind(mixer, "klangpult_xruns", C.c_ulonglong, C.c_void_p)
+    _bind(mixer, "klangpult_reset_xruns", None, C.c_void_p)
     _bind(mixer, "klangpult_add_channel", C.c_int, C.c_void_p, C.c_uint, C.c_uint32, C.c_char_p, C.c_size_t)
     _bind(mixer, "klangpult_add_output", C.c_int, C.c_void_p, C.c_uint, C.c_uint32, C.c_char_p, C.c_size_t)
     _bind(mixer, "klangpult_remove_channel", C.c_int, C.c_void_p, C.c_uint, C.c_char_p, C.c_size_t)
@@ -104,6 +106,7 @@ def _load_libraries():
     _bind(mixer, "klangpult_aux_meters", None, C.c_void_p, peak_buffer)
 
     _bind(jack, "jack_get_client_name", C.c_char_p, C.c_void_p)
+    _bind(jack, "jack_cpu_load", C.c_float, C.c_void_p)
     if hasattr(jack, "jack_get_version_string"):
         _bind(jack, "jack_get_version_string", C.c_char_p)
     _bind(jack, "jack_get_ports", NAME_VECTOR, C.c_void_p, C.c_char_p, C.c_char_p, C.c_ulong)
@@ -191,6 +194,25 @@ class AudioEngine:
     def buffer_size(self):
         with self._lock:
             return self._mixer.klangpult_buffer_size(self._handle) if self._handle else 0
+
+    @property
+    def dsp_load(self):
+        with self._lock:
+            if self.alive:
+                load = self._jack.jack_cpu_load(self._client)
+                if isfinite(load) and load >= 0:
+                    return load
+            return None
+
+    @property
+    def xruns(self):
+        with self._lock:
+            return self._mixer.klangpult_xruns(self._handle) if self._handle else 0
+
+    def reset_xruns(self):
+        with self._lock:
+            self._require_active()
+            self._mixer.klangpult_reset_xruns(self._handle)
 
     def _require_active(self):
         if not self.alive:

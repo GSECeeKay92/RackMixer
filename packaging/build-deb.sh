@@ -5,7 +5,7 @@ umask 022
 export LC_ALL=C
 export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-1796342400}"
 
-version=0.10.0
+version=0.11.0
 architecture=amd64
 package_name="tascam-rackmixer_${version}_${architecture}.deb"
 packaging_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)

@@ -22,24 +22,33 @@
         <a href="#mischpult" aria-current="location">Mischpult</a>
         <a href="#patchbay">Patchbay</a>
       </nav>
-      <details class="audio-status" id="audio-status">
-        <summary id="status-summary">
-          <span class="status-light" aria-hidden="true"></span>
-          <span id="audio-mode">Audiostatus</span>
-          <span class="status-chevron" aria-hidden="true"></span>
-        </summary>
-        <div class="status-card">
-          <strong id="connection-heading">Audiostatus</strong>
-          <p id="backend-message">TASCAM RackMixer verbindet sich mit dem lokalen Dienst.</p>
-          <dl class="status-specs">
-            <div><dt>Abtastrate</dt><dd id="status-rate">–</dd></div>
-            <div><dt>Puffergröße</dt><dd id="status-buffer">–</dd></div>
-          </dl>
-          <button type="button" class="status-action" id="audio-rate-button" aria-haspopup="dialog">
-            Abtastrate <span aria-hidden="true"></span>
-          </button>
+      <div class="audio-overview" id="audio-overview">
+        <div class="audio-live" role="group" aria-label="Live-Werte des Audio-Servers">
+          <span id="live-dsp">DSP –</span>
+          <span><button type="button" id="live-xruns" title="XRuns seit dem letzten Zurücksetzen" disabled>XRuns –</button></span>
+          <span id="live-rate">–</span>
+          <span id="live-buffer">–</span>
+          <span id="live-cycle" title="Zyklusdauer = Puffergröße ÷ Samplerate. Die tatsächliche Ein-/Ausgangslatenz erfordert eine Messung des Signalwegs.">Zyklus –</span>
         </div>
-      </details>
+        <details class="audio-status" id="audio-status">
+          <summary id="status-summary">
+            <span class="status-light" aria-hidden="true"></span>
+            <span id="audio-mode">Audiostatus</span>
+            <span class="status-chevron" aria-hidden="true"></span>
+          </summary>
+          <div class="status-card">
+            <strong id="connection-heading">Audiostatus</strong>
+            <p id="backend-message">TASCAM RackMixer verbindet sich mit dem lokalen Dienst.</p>
+            <dl class="status-specs">
+              <div><dt>Abtastrate</dt><dd id="status-rate">–</dd></div>
+              <div><dt>Puffergröße</dt><dd id="status-buffer">–</dd></div>
+            </dl>
+            <button type="button" class="status-action" id="audio-rate-button" aria-haspopup="dialog">
+              Abtastrate <span aria-hidden="true"></span>
+            </button>
+          </div>
+        </details>
+      </div>
     </div>
   </header>
 
