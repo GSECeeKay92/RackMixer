@@ -1175,6 +1175,15 @@ class Mixer:
 
 
 class ControlHandler(BaseHTTPRequestHandler):
+    STATIC_FILES = {
+        "/": "index.html",
+        "/index.html": "index.html",
+        "/app.js": "app.js",
+        "/mixer.js": "mixer.js",
+        "/patchbay.js": "patchbay.js",
+        "/styles.css": "styles.css",
+        "/windows.js": "windows.js",
+    }
     STATIC_TYPES = {
         ".css": "text/css; charset=utf-8",
         ".html": "text/html; charset=utf-8",
@@ -1252,12 +1261,14 @@ class ControlHandler(BaseHTTPRequestHandler):
                 self.send_data(200, "application/json; charset=utf-8", scene,
                                filename="RackMixer.patchichi.json", head=head)
             return
-        directory = ROOT / "web"
-        asset = (directory / ("index.html" if route == "/" else route.lstrip("/"))).resolve()
-        if asset.is_relative_to(directory) and asset.suffix in self.STATIC_TYPES and asset.is_file():
-            self.send_data(200, self.STATIC_TYPES[asset.suffix], asset.read_bytes(), head=head)
-        else:
-            self.send_data(404, "text/plain; charset=utf-8", b"Nicht gefunden.", head=head)
+        static_file = self.STATIC_FILES.get(route)
+        if static_file is not None:
+            directory = ROOT / "web"
+            asset = (directory / static_file).resolve()
+            if asset.is_relative_to(directory) and asset.suffix in self.STATIC_TYPES and asset.is_file():
+                self.send_data(200, self.STATIC_TYPES[asset.suffix], asset.read_bytes(), head=head)
+                return
+        self.send_data(404, "text/plain; charset=utf-8", b"Nicht gefunden.", head=head)
 
     def do_GET(self):
         self.read_route()
