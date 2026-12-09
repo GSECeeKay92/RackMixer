@@ -1,0 +1,8 @@
+# Codex-Aufträge für die JACK-Statusleiste
+
+1. Prüfe den vorhandenen JACK-Client und die Anzeige „JACK verbunden“. Nutze den bestehenden Client für DSP-Last in Prozent, gezählte XRuns, aktuelle Samplerate und Puffergröße. Halte UI-Arbeit aus dem Echtzeit-Callback heraus.
+2. Zeige die Werte im Kopfbereich links vom Verbindungsstatus. Setze per Klick auf „XRuns“ den angezeigten Zähler zurück. Prüfe, dass das nächste Ereignis als 1 erscheint und Audio weiterläuft.
+3. Zeige tatsächlich gemessene Roundtrip-Latenz nur bei vorhandener Messung. Kennzeichne vom Backend gemeldete Latenz entsprechend. Berechne andernfalls die Zyklusdauer in ms aus Frames × 1000 / Samplerate. Bei getrennter Verbindung zeige fehlende Werte als Striche.
+4. Prüfe die Projektregeln und offene PRs. Erstelle für die Implementierung einen Feature-Branch vom aktuellen Zielbranch oder verwende einen passenden bestehenden Branch. Kontrolliere den Diff und committe die zusammengehörigen Änderungen.
+5. Baue die Anwendung und führe ihre vorhandenen Tests aus. Prüfe Reset, erneute XRuns, Änderung von Puffergröße und Samplerate, Verbindungsabbruch und Wiederverbindung. Prüfe bei 128 Frames und 48 kHz eine Zyklusdauer von 2,67 ms. Dokumentiere ausgeführte Prüfungen und offene Hardwaretests getrennt.
+6. Veröffentliche den Feature-Branch und öffne oder aktualisiere den zugehörigen Pull Request. Beschreibe sichtbare Änderungen, Herkunft der Latenzangabe und Testergebnisse. Ergänze einen Screenshot der laufenden App, sofern verfügbar. Prüfe den GitHub-Diff und die Ergebnisse eingerichteter Checks, behebe Fehler und gib den PR-Link zur Durchsicht aus.
