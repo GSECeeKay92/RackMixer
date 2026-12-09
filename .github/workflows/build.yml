@@ -1,46 +1,33 @@
-name: Ubuntu-Paket
+name: Release-Dateien für 0.11.0 hochladen
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
-  build:
+  upload:
+    if: github.ref == 'refs/heads/release/v0.11.0-assets'
     runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
     steps:
-      - name: Quellcode auschecken
+      - name: Screenshot auschecken
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
 
-      - name: Build-Abhängigkeiten installieren
+      - name: Geprüftes Paket zum Release-Entwurf hochladen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: GSECeeKay92/RackMixer
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            build-essential pkg-config libjack-jackd2-dev carla-dev carla \
-            pyqt6-dev-tools qt6-l10n-tools
-
-      - name: Python und JavaScript prüfen
-        run: |
-          python3 -m compileall -q app.py desktop.py native
-          for script in web/*.js; do
-            node --check "$script"
-          done
-
-      - name: Debian-Paket bauen
-        run: |
-          ./packaging/build-deb.sh
-          dpkg-deb --info dist/*.deb
-
-      - name: Installationspaket als Artefakt bereitstellen
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
-        with:
-          name: rackmixer-ubuntu-amd64
-          path: dist/*.deb
-          if-no-files-found: error
+          source_commit=bf765f50534fcf91091618be33d5f3ff0f26a8ea
+          test "$(gh run view 48362751660 --json headSha,conclusion --jq '.headSha + ":" + .conclusion')" = "$source_commit:success"
+          test "$(gh release view v0.11.0 --json isDraft,targetCommitish --jq '(.isDraft|tostring) + ":" + .targetCommitish')" = "true:$source_commit"
+          gh run download 48362751660 --name rackmixer-ubuntu-amd64 --dir release-assets
+          package=release-assets/tascam-rackmixer_0.11.0_amd64.deb
+          printf '%s  %s\n' e9bc4ad32af3b1e069e3fdc376f5d11b31654fd24542781b514eb28758d3c07e "$package" | sha256sum --check
+          test "$(dpkg-deb -f "$package" Version)" = 0.11.0
+          gh release upload v0.11.0 "$package" .github/release/rackmixer-jack-statusleiste.png
